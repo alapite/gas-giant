@@ -69,8 +69,8 @@ searchable auto-generated panels, per-slider help, undo/redo, and playback contr
   `LP_NUM_THREADS=1` — single-threaded llvmpipe is deterministic; the default thread pool
   gives run-to-run vorticity/SOR divergence of 0.06–0.53, far past the RTX-calibrated
   floors. The FULL gpu tier (~185 tests, >3 h under llvmpipe — ~150x slower than native
-  GPU) runs as a non-blocking `gpu-full` job on push to master + nightly schedule +
-  workflow_dispatch: threaded for speed with the 15 determinism-sensitive vorticity tests
+  GPU) runs as a non-blocking `gpu-full` job on
+  workflow_dispatch only: threaded for speed with the 15 determinism-sensitive vorticity tests
   deselected, then those 15 re-run single-threaded in a second step. "CI is authoritative
   for byte-identity" = gpu-smoke on every PR. Replicate the xvfb+llvmpipe (+
   `LP_NUM_THREADS=1` for determinism) setup on Linux for software-GL runs.
@@ -112,6 +112,8 @@ params | palette  ->  gl  ->  core  ->  sim  ->  render  ->  jobs  ->  export  -
 
 Lower layers never import higher ones. GUI libraries (imgui_bundle, gasgiant.app) are
 forbidden everywhere below `app`. `gl` is the ONLY moderngl touchpoint.
+On macOS `gl` runs on Metal instead (`gl/metal.py`), translating the same GLSL at load time
+(`gl/msl.py`): new GLSL constructs may need translator support — see docs/architecture.md.
 
 ## Conventions
 
@@ -204,6 +206,7 @@ forbidden everywhere below `app`. `gl` is the ONLY moderngl touchpoint.
   vorticity within noise floors). Truth pass 2026-07-03 (W8) cleared the known drift list.
 - `docs/formations.md` — the phenomenon catalog and which mechanism implements each.
 - `docs/realism.md`, `docs/sliders.md`, `docs/presets.md`, `docs/blender_addon.md`.
+- `docs/fork-notes.md` — relationship to the original repo, known-failing tests, open items.
 - `docs/roadmap.md` — includes FALSIFIED verdicts and the dead-end record; read before
   proposing sim-architecture work.
 - `docs/superpowers/specs/*verdict*.md`, `*falsified*.md` — milestone (M0–M3) falsification

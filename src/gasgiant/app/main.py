@@ -31,7 +31,7 @@ from pydantic import ValidationError
 from gasgiant.app.panels import _TIER_GLYPHS, PanelState, draw_params_panel
 from gasgiant.app.sphere_preview import SpherePreview
 from gasgiant.app.thumbnails import ThumbnailManager
-from gasgiant.app.tooltips import item_tooltip, tooltip
+from gasgiant.app.tooltips import MOD_KEY, item_tooltip, tooltip
 from gasgiant.app.viewport import (
     EquirectViewport,
     drag_is_noop,
@@ -46,7 +46,7 @@ from gasgiant.engine.invalidation import diff_tiers
 from gasgiant.export.exporter import export_job, export_sequence_job
 from gasgiant.export.manifest import MANIFEST_FILENAME
 from gasgiant.export.video import ffmpeg_available
-from gasgiant.gl import GpuContext
+from gasgiant.gl import GpuContext, gpu_backend
 from gasgiant.jobs import Progress
 from gasgiant.params.model import (
     CastKind,
@@ -236,7 +236,15 @@ def _should_step_this_frame(
 def _gl_failure_message(detail: str) -> str:
     """Actionable message for any GL-init failure (context attach, version
     check, first compute-shader compile). Names the hard requirement (the sim
-    runs in GLSL 4.3 compute shaders) and the two realistic ways out."""
+    runs in GLSL 4.3 compute shaders, or Metal on macOS) and the realistic
+    ways out."""
+    if gpu_backend() == "metal":
+        return (
+            "Gas Giant Studio could not initialize Metal.\n"
+            f"  cause: {detail}\n"
+            "The simulation needs an Apple silicon Mac running macOS 15 or later,\n"
+            "and a logged-in desktop session to open its window in."
+        )
     return (
         "Gas Giant Studio could not initialize OpenGL 4.3.\n"
         f"  cause: {detail}\n"
@@ -396,7 +404,7 @@ _HELP_GLOSSARY = (
 # B4-6: what Undo covers and what it deliberately does not -- the exclusions
 # were previously undiscoverable ("I pressed Ctrl+Z and nothing came back").
 _HELP_UNDO = (
-    "Undo/redo (Ctrl+Z / Ctrl+Y) covers every committed parameter edit — a "
+    f"Undo/redo ({MOD_KEY}+Z / {MOD_KEY}+Y) covers every committed parameter edit — a "
     "whole slider drag counts as one step — plus preset loads, Randomize, "
     "Reroll, and the export settings in the Export... dialog (resolution, "
     "PNG compression). NOT undoable: Restart dev and the playback controls "
@@ -1340,7 +1348,11 @@ class StudioApp:
         if not ctrl and imgui.is_key_pressed(imgui.Key.r) and not exporting:
             self._do_randomize()
         if ctrl and imgui.is_key_pressed(imgui.Key.z) and not exporting:
-            self._undo()
+            # Shift+Z is the other common redo chord (the standard one on macOS).
+            if io.key_shift:
+                self._redo()
+            else:
+                self._undo()
         if ctrl and imgui.is_key_pressed(imgui.Key.y) and not exporting:
             self._redo()
         if ctrl and imgui.is_key_pressed(imgui.Key.s) and not exporting:
@@ -1595,7 +1607,7 @@ class StudioApp:
             name, _path = user_entry
             if imgui.button(f"Save '{name}'"):
                 self._request_overwrite_active()
-            item_tooltip(f"overwrite user/{name} with the current settings (Ctrl+S)")
+            item_tooltip(f"overwrite user/{name} with the current settings ({MOD_KEY}+S)")
             imgui.same_line()
             if imgui.button("Delete##preset_row"):
                 self._request_delete_active()
@@ -2201,7 +2213,7 @@ class StudioApp:
         # unconditionally None; the literal reads truer to intent).
         self._selected_cast = None
         self._reset_working_copy()  # discrete action wins over pending edit
-        self.toasts.info(f"deleted {kind} storm {idx + 1} (Ctrl+Z to undo)")
+        self.toasts.info(f"deleted {kind} storm {idx + 1} ({MOD_KEY}+Z to undo)")
 
     # -- T13: palette-from-image ------------------------------------------------
 
@@ -2805,7 +2817,7 @@ class StudioApp:
             imgui.text("Glossary:")
             imgui.text_wrapped(_HELP_GLOSSARY)
             imgui.bullet_text(
-                "Ctrl-click any slider to type an exact value (built-in imgui "
+                f"{MOD_KEY}-click any slider to type an exact value (built-in imgui "
                 "behavior -- already works everywhere, nothing to enable)."
             )
             imgui.separator()
@@ -2814,10 +2826,10 @@ class StudioApp:
             imgui.bullet_text("A         toggle Advanced")
             imgui.bullet_text("R         Randomize")
             imgui.bullet_text("F1        toggle this Help window")
-            imgui.bullet_text("Ctrl+Z    Undo")
-            imgui.bullet_text("Ctrl+Y    Redo")
+            imgui.bullet_text(f"{MOD_KEY}+Z    Undo")
+            imgui.bullet_text(f"{MOD_KEY}+Y    Redo (also {MOD_KEY}+Shift+Z)")
             imgui.bullet_text(
-                "Ctrl+S    Save preset (overwrites the active user preset "
+                f"{MOD_KEY}+S    Save preset (overwrites the active user preset "
                 "after a confirm; otherwise opens Save As...)"
             )
             imgui.separator()
@@ -2843,6 +2855,11 @@ def main() -> int:
     gl_options.major_version = 4
     gl_options.minor_version = 3
     gl_options.use_core_profile = True
+    if gpu_backend() == "metal":
+        # The window context only composites imgui here (the sim and all
+        # rendering run on Metal), and 4.1 is the most macOS offers.
+        gl_options.minor_version = 1
+        gl_options.use_forward_compat = True
     params.renderer_backend_options.open_gl_options = gl_options
     params.callbacks.post_init = app.init_gl
     params.callbacks.pre_new_frame = app.pre_frame
