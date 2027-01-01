@@ -37,9 +37,10 @@ Keep the author credit in `pyproject.toml`: this is their GPL-3.0-or-later work.
     set `sim.resolution = 256`, below the model's minimum of 512.
   - `test_accent_flip_a01_two_color_states` went stale when `0e00215` changed
     the `jupiter_vorticity` preset. It passes with the preset from `ec11f6b`.
-- **The nightly `gpu-full` CI job does not finish.** On the original repo the
-  last eight nightly runs were all cancelled; the latest hit the job's 5.5-hour
-  limit. Failures in that tier can therefore go unnoticed.
+- **The `gpu-full` CI job may not finish.** On the original repo its last eight
+  nightly runs were all cancelled; the latest hit the job's 5.5-hour limit. This
+  fork has no nightly schedule, but the job still runs on pushes to `master`. It
+  only tests OpenGL, which matters little here: run the GPU tests on a Mac instead.
 - **Shader errors inside an included file name the wrong file.**
   `_load_flattened` in `gl/context.py` records no source-map entry when it enters
   an include, so the error is reported against the parent file.
