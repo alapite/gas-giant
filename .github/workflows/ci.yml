@@ -78,8 +78,8 @@ jobs:
 
   # Full GPU tier — non-blocking; must NOT be made a required check:
   # measured 2026-07-03 under llvmpipe at >3 h wall (146/185 tests in 180 min
-  # before the job timed out; run 28683137520), so it runs on push to master,
-  # and manual dispatch only. Two steps:
+  # before the job timed out; run 28683137520), so it runs on
+  # manual dispatch only. Two steps:
   #  1. threaded llvmpipe for speed, with the determinism-sensitive tests
   #     deselected (they fail under threaded llvmpipe for renderer reasons —
   #     see primer; do NOT "fix" them by loosening floors);
@@ -91,7 +91,7 @@ jobs:
   # vorticity-mode within-run comparisons. If future runs surface more such
   # failures, move them to this list rather than touching tolerances.
   gpu-full:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     env:

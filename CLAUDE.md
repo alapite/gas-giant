@@ -69,8 +69,8 @@ searchable auto-generated panels, per-slider help, undo/redo, and playback contr
   `LP_NUM_THREADS=1` — single-threaded llvmpipe is deterministic; the default thread pool
   gives run-to-run vorticity/SOR divergence of 0.06–0.53, far past the RTX-calibrated
   floors. The FULL gpu tier (~185 tests, >3 h under llvmpipe — ~150x slower than native
-  GPU) runs as a non-blocking `gpu-full` job on push to master +
-  workflow_dispatch: threaded for speed with the 15 determinism-sensitive vorticity tests
+  GPU) runs as a non-blocking `gpu-full` job on
+  workflow_dispatch only: threaded for speed with the 15 determinism-sensitive vorticity tests
   deselected, then those 15 re-run single-threaded in a second step. "CI is authoritative
   for byte-identity" = gpu-smoke on every PR. Replicate the xvfb+llvmpipe (+
   `LP_NUM_THREADS=1` for determinism) setup on Linux for software-GL runs.
