@@ -29,9 +29,6 @@ Keep the author credit in `pyproject.toml`: this is their GPL-3.0-or-later work.
 
 ## Open items
 
-- **The OpenGL path has not been run since the Metal backend was added.** Only
-  the backend selection was checked. Opening a pull request runs the Linux CI
-  tests; Actions may need enabling on the fork first.
 - **Three GPU tests fail, none because of Metal:**
   - `test_sheet_renders_valid_grid` and `test_sheet_reuses_single_simulation`
     set `sim.resolution = 256`, below the model's minimum of 512.
